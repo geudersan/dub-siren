@@ -5,7 +5,7 @@ A dub siren instrument and a dub echo effect, as VST3 plug-ins for Windows.
 - **Dub Siren**: an instrument played from MIDI notes, the on-screen mandala, or automation.
 - **Dub Siren FX**: an audio effect. The track passes through, and its audio can be sent into the tape echo and spring reverb, with the siren on top.
 
-Controls: pitch, LFO speed, depth and shape, a pitch drop on release, tape echo with tempo sync, feedback past 100% and a Kill button, a resonant filter, spring reverb, and seven presets plus one of your own.
+Controls: pitch, LFO speed, depth and shape, a pitch drop on release, tape echo with tempo sync, feedback past 100% and a Kill button, a resonant filter, spring reverb, seven built-in presets, and your own named presets saved in Documents\Dub Siren\Presets. Right-clicking a control opens the DAW's menu for that parameter.
 
 ## Download
 

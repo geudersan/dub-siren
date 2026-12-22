@@ -8,6 +8,19 @@ const char* sliderIds[] { "pitch", "rate", "depth", "drop", "time", "fb", "tone"
 const char* comboIds[] { "wave", "lfo", "sync" };
 const char* toggleIds[] { "trigger", "keyfollow" };
 
+// Your presets: one JSON file per preset in Documents\Dub Siren\Presets.
+juce::File presetDir()
+{
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Dub Siren").getChildFile ("Presets");
+}
+
+juce::String cleanName (const juce::String& name)
+{
+    return juce::File::createLegalFileName (name.trim()).trim().substring (0, 60);
+}
+
+juce::File presetFile (const juce::String& name) { return presetDir().getChildFile (cleanName (name) + ".dubsiren"); }
+
 std::vector<std::byte> bytes (const char* data, int size)
 {
     const auto* p = reinterpret_cast<const std::byte*> (data);
@@ -26,7 +39,8 @@ DubSirenEditor::DubSirenEditor (DubSirenProcessor& p)
                                                     .withBackgroundColour (Colour (0xff5a0c2d)))
                        .withNativeIntegrationEnabled()
                        .withKeepPageLoadedWhenBrowserIsHidden()
-                       .withResourceProvider ([this] (const auto& url) { return getResource (url); });
+                       .withResourceProvider ([this] (const auto& url) { return getResource (url); })
+                       .withOptionsFrom (paramIndex);
 
     for (auto* id : sliderIds)
         if (proc.state.getParameter (id) != nullptr)
@@ -45,6 +59,11 @@ DubSirenEditor::DubSirenEditor (DubSirenProcessor& p)
             o->setProperty ("fx", DubSirenProcessor::isFx);
             o->setProperty ("preset", proc.uiPreset);
             o->setProperty ("mine", proc.uiMine);
+            DynamicObject::Ptr idx (new DynamicObject());
+            for (auto* prm : proc.getParameters())
+                if (auto* r = dynamic_cast<RangedAudioParameter*> (prm))
+                    idx->setProperty (r->getParameterID(), prm->getParameterIndex());
+            o->setProperty ("params", var (idx.get()));
             complete (var (o.get()));
         })
         .withNativeFunction ("setUi", [this] (const Array<var>& args, auto complete)
@@ -55,6 +74,51 @@ DubSirenEditor::DubSirenEditor (DubSirenProcessor& p)
                 proc.uiMine = args[1].toString();
             }
             complete ({});
+        })
+        // Right-click on a control: the DAW's own menu for that parameter (automation, controllers).
+        .withNativeFunction ("paramMenu", [this] (const Array<var>& args, auto complete)
+        {
+            if (auto* prm = args.isEmpty() ? nullptr : proc.state.getParameter (args[0].toString()))
+                showParamMenu (*prm);
+            complete ({});
+        })
+        .withNativeFunction ("listPresets", [] (const Array<var>&, auto complete)
+        {
+            Array<var> names;
+            for (auto& f : presetDir().findChildFiles (File::findFiles, false, "*.dubsiren"))
+                names.add (f.getFileNameWithoutExtension());
+            names.sort();
+            complete (names);
+        })
+        .withNativeFunction ("loadPreset", [] (const Array<var>& args, auto complete)
+        {
+            const auto f = presetFile (args[0].toString());
+            complete (f.existsAsFile() ? JSON::parse (f.loadFileAsString()) : var());
+        })
+        .withNativeFunction ("savePreset", [] (const Array<var>& args, auto complete)
+        {
+            // args: name, settings (object), overwrite (bool). Answers ok, exists, badname or error.
+            const auto name = cleanName (args[0].toString());
+            if (name.isEmpty()) { complete ("badname"); return; }
+            const auto f = presetFile (name);
+            if (f.existsAsFile() && ! (bool) args[2]) { complete ("exists"); return; }
+            presetDir().createDirectory();
+            complete (f.replaceWithText (JSON::toString (args[1])) ? var (name) : var ("error"));
+        })
+        .withNativeFunction ("renamePreset", [] (const Array<var>& args, auto complete)
+        {
+            const auto from = presetFile (args[0].toString());
+            const auto name = cleanName (args[1].toString());
+            if (name.isEmpty()) { complete ("badname"); return; }
+            const auto to = presetFile (name);
+            if (to.existsAsFile() && to != from) { complete ("exists"); return; }
+            complete (from.moveFileTo (to) ? var (name) : var ("error"));
+        })
+        .withNativeFunction ("deletePreset", [] (const Array<var>& args, auto complete)
+        {
+            // Goes to the Recycle Bin, so a mistake can be undone there.
+            const auto f = presetFile (args[0].toString());
+            complete (f.existsAsFile() && (f.moveToTrash() || f.deleteFile()));
         });
 
     web = std::make_unique<WebBrowserComponent> (options);
@@ -77,6 +141,31 @@ DubSirenEditor::DubSirenEditor (DubSirenProcessor& p)
 }
 
 DubSirenEditor::~DubSirenEditor() { stopTimer(); }
+
+int DubSirenEditor::getControlParameterIndex (juce::Component&)
+{
+    return paramIndex.getControlParameterIndex();
+}
+
+void DubSirenEditor::showParamMenu (juce::RangedAudioParameter& prm)
+{
+    if (auto* ctx = getHostContext())
+        if (auto menu = ctx->getContextMenuForParameter (&prm))
+        {
+            menu->showNativeMenu (getMouseXYRelative());
+            return;
+        }
+
+    // No menu from the host: offer a reset instead.
+    juce::PopupMenu m;
+    m.addItem ("Reset " + prm.getName (40) + " to default", [&prm]
+    {
+        prm.beginChangeGesture();
+        prm.setValueNotifyingHost (prm.getDefaultValue());
+        prm.endChangeGesture();
+    });
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
+}
 
 void DubSirenEditor::resized() { web->setBounds (getLocalBounds()); }
 
@@ -102,9 +191,9 @@ std::optional<juce::WebBrowserComponent::Resource> DubSirenEditor::getResource (
 
     struct Entry { const char* path; const char* data; int size; const char* mime; };
     const Entry entries[] {
-        { "index.html", BinaryData::index_html, BinaryData::index_htmlSize, "text/html" },
-        { "juce/index.js", BinaryData::index_js, BinaryData::index_jsSize, "text/javascript" },
-        { "juce/check_native_interop.js", BinaryData::check_native_interop_js, BinaryData::check_native_interop_jsSize, "text/javascript" },
+        { "index.html", BinaryData::index_html, BinaryData::index_htmlSize, "text/html; charset=utf-8" },
+        { "juce/index.js", BinaryData::index_js, BinaryData::index_jsSize, "text/javascript; charset=utf-8" },
+        { "juce/check_native_interop.js", BinaryData::check_native_interop_js, BinaryData::check_native_interop_jsSize, "text/javascript; charset=utf-8" },
         { "mandala.webp", BinaryData::mandala_webp, BinaryData::mandala_webpSize, "image/webp" },
         { "octo.webp", BinaryData::octo_webp, BinaryData::octo_webpSize, "image/webp" },
         { "fonts/barlow-500.woff2", BinaryData::barlow500_woff2, BinaryData::barlow500_woff2Size, "font/woff2" },

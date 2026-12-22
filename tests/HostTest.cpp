@@ -149,9 +149,49 @@ static void testPlugin (const juce::String& path)
     }
 }
 
+// --ui mode: shows the plug-in window for a while and logs what a host would be told.
+struct Logger : juce::AudioProcessorListener
+{
+    void audioProcessorParameterChanged (juce::AudioProcessor* p, int i, float v) override
+    { std::cout << "CHANGE " << p->getParameters()[i]->getName (100) << " = " << p->getParameters()[i]->getText (v, 100) << std::endl; }
+    void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor* p, int i) override
+    { std::cout << "BEGIN  " << p->getParameters()[i]->getName (100) << std::endl; }
+    void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor* p, int i) override
+    { std::cout << "END    " << p->getParameters()[i]->getName (100) << std::endl; }
+    void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {}
+};
+
+static void showUi (const juce::String& path, int seconds)
+{
+    juce::AudioPluginFormatManager fm;
+    fm.addFormat (std::make_unique<juce::VST3PluginFormat>());
+    juce::OwnedArray<juce::PluginDescription> found;
+    fm.getFormat (0)->findAllTypesForFile (found, path);
+    juce::String err;
+    auto p = fm.createPluginInstance (*found[0], 48000, 256, err);
+    Logger log;
+    p->addListener (&log);
+    juce::DocumentWindow w ("host", juce::Colours::black, 0, false);
+    w.setUsingNativeTitleBar (false);
+    w.setTitleBarHeight (0);
+    w.setContentNonOwned (p->createEditorIfNeeded(), true);
+    w.setTopLeftPosition (0, 0);
+    w.setVisible (true);
+    juce::Timer::callAfterDelay (seconds * 1000, [] { juce::MessageManager::getInstance()->stopDispatchLoop(); });
+    juce::MessageManager::getInstance()->runDispatchLoop();
+    std::cout << "FINAL Pitch = " << p->getParameters()[0]->getCurrentValueAsText() << std::endl;
+    w.clearContentComponent();
+    p->removeListener (&log);
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+    if (argc > 2 && juce::String (argv[1]) == "--ui")
+    {
+        showUi (argv[2], argc > 3 ? juce::String (argv[3]).getIntValue() : 15);
+        return 0;
+    }
     for (int i = 1; i < argc; ++i)
         testPlugin (argv[i]);
     std::cout << (failures == 0 ? "All checks passed" : juce::String (failures) + " checks failed") << std::endl;

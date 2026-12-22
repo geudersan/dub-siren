@@ -10,16 +10,35 @@
 @font-face{font-family:"Berkshire Swash";font-weight:400;src:url(fonts/berkshire-swash.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#5a0c2d;--ink:#fdd3a2;--red:#e83545;--pale:#5f2d8a;--peach:#fcc284;--coral:#f27c72;--gold:#ffc81e;--line:#1f0d17;--deep:#3b1660}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.35 Barlow,"Segoe UI",Arial,sans-serif;overflow:auto;-webkit-user-select:none;user-select:none;cursor:default}
 main{min-height:100%;padding:14px 18px 16px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto 1fr;gap:12px 22px}
 header{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 h1{font:400 34px/1 "Berkshire Swash",Georgia,serif;margin:0 6px 0 0;white-space:nowrap}
 h1 small{font:700 14px Barlow,sans-serif;color:var(--gold);margin-left:6px;vertical-align:middle}
-#presets{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+#pbar{display:flex;gap:6px;flex:1;align-items:center;position:relative;min-width:300px}
+#pname{flex:1;max-width:340px;justify-content:space-between;display:flex;align-items:center;gap:8px;text-align:left;background:var(--deep)}
+#pname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#pname i{font-style:normal;color:var(--gold)}
+.arrow{width:38px;padding:0;font-size:18px}
+#pform{display:flex;gap:6px;align-items:center;flex:1}
+#pform input,.prow input{font:500 15px Barlow,"Segoe UI",sans-serif;color:var(--ink);background:var(--deep);border:2px solid var(--gold);border-radius:10px;min-height:38px;padding:0 10px;flex:1;max-width:300px;-webkit-user-select:text;user-select:text}
+#pmsg{font-size:13px;color:var(--gold)}
+#plist{position:absolute;z-index:5;top:44px;left:44px;width:min(420px,calc(100vw - 80px));max-height:min(480px,70vh);overflow:auto;background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px #0008}
+#plist h3{font-size:12px;margin:8px 6px 4px;color:var(--gold)}
+#plist h3:first-child{margin-top:2px}
+.prow{display:flex;gap:4px;align-items:center}
+.prow button{min-height:32px;border-color:transparent;background:none;font-size:13px}
+.prow .pl{flex:1;text-align:left;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pl[aria-current=true]{color:var(--gold)}
+.prow button:hover{background:var(--pale)}
+.prow .warn{color:#3d0620;background:var(--coral)}
+#plist p{margin:4px 8px 6px;font-size:13px;opacity:.8}
 h2{font-size:14px;font-weight:700;margin:0;padding-left:6px}
 button,select{font:700 14px/1 Barlow,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--pale);border:2px solid var(--line);border-radius:10px;min-height:38px;padding:0 12px;cursor:pointer}
 button:hover{filter:brightness(1.12)}
+button:disabled{cursor:default;filter:none}
 button[aria-pressed=true]{background:var(--gold);color:#3d0620}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 #stage{display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -61,14 +80,21 @@ option{background:var(--deep);color:var(--ink)}
 <main>
 <header>
   <h1>Dub Siren<small id="fxtag" hidden>FX</small></h1>
-  <div id="presets" role="group" aria-label="Presets"></div>
-  <button id="save">Save as Mine</button>
+  <div id="pbar">
+    <button id="prev" class="arrow" aria-label="Previous preset" title="Previous preset">&lsaquo;</button>
+    <button id="pname" aria-haspopup="listbox" aria-expanded="false" title="Choose a preset"><b id="pcur">Classic</b><i>&#9662;</i></button>
+    <button id="next" class="arrow" aria-label="Next preset" title="Next preset">&rsaquo;</button>
+    <button id="psave" title="Save changes to this preset">Save</button>
+    <button id="psaveas" title="Save as a new preset">Save as&hellip;</button>
+    <div id="plist" role="listbox" hidden></div>
+  </div>
+  <form id="pform" hidden><input id="pin" maxlength="60" placeholder="Preset name" aria-label="Preset name" autocomplete="off"><button id="pok">Save</button><button type="button" id="pcancel">Cancel</button><span id="pmsg" role="status"></span></form>
 </header>
 <section id="stage" aria-label="Trigger">
-  <button id="cone" aria-label="Siren, hold to play"><img id="mem" src="mandala.webp" alt="" draggable="false"><span id="octo"></span><canvas id="scope"></canvas><span id="cap">Hold</span></button>
+  <button id="cone" aria-label="Siren, hold to play" data-param="trigger"><img id="mem" src="mandala.webp" alt="" draggable="false"><span id="octo"></span><canvas id="scope"></canvas><span id="cap">Hold</span></button>
   <div class="row"><button id="latch" aria-pressed="false">Latch</button><button id="tap">Tap echo</button><button id="kill">Kill echo</button></div>
-  <div class="seg" id="wave"><span>Siren wave</span></div>
-  <div class="seg" id="lfo"><span>LFO shape</span></div>
+  <div class="seg" id="wave" data-param="wave"><span>Siren wave</span></div>
+  <div class="seg" id="lfo" data-param="lfo"><span>LFO shape</span></div>
 </section>
 <section id="panel" aria-label="Controls"></section>
 </main>
@@ -109,17 +135,17 @@ const S = {}, sl = {};
 const ids = Object.keys(P).filter(k => known.includes(k));
 const norm = (k, v) => { const [, a, b, l] = P[k]; return Math.min(1, Math.max(0, l ? Math.log(v / a) / Math.log(b / a) : (v - a) / (b - a))) };
 const val = (k, n) => { const [, a, b, l] = P[k]; n = Math.min(1, Math.max(0, n)); return l ? a * (b / a) ** n : a + (b - a) * n };
-function send(k, v) { const st = sl[k]; st.scaledValue = v; B.emitEvent(st.identifier, { eventType: "valueChanged", value: v }); S[k] = v; show(k) }
+function send(k, v, user = true) { const st = sl[k]; st.scaledValue = v; B.emitEvent(st.identifier, { eventType: "valueChanged", value: v }); S[k] = v; show(k); if (user && k != "vol" && k != "send" && typeof markDirty == "function") markDirty() }
 const combo = { wave: Juce.getComboBoxState("wave"), lfo: Juce.getComboBoxState("lfo"), sync: Juce.getComboBoxState("sync") };
 const trig = Juce.getToggleState("trigger");
 const keyf = fx ? null : Juce.getToggleState("keyfollow");
 const kill = Juce.getNativeFunction("kill"), getUi = Juce.getNativeFunction("getUi"), setUi = Juce.getNativeFunction("setUi");
 
 // ---------- build the controls ----------
-const knob = k => `<div class="k" id="w-${k}"><div class="dial" id="k-${k}" role="slider" tabindex="0" aria-label="${P[k][0]}"><i></i></div><b>${P[k][0]}</b><span id="v-${k}"></span></div>`;
-$("panel").innerHTML = G.map(([h, ks]) => `<div class="box"><header><h2>${h}</h2>${h == "Echo" ? '<label>Sync <select id="sync" aria-label="Echo sync"></select></label>' : ""}</header><div class="knobs">${ks.map(knob).join("")}</div></div>`).join("")
+const knob = k => `<div class="k" id="w-${k}" data-param="${k}"><div class="dial" id="k-${k}" role="slider" tabindex="0" aria-label="${P[k][0]}"><i></i></div><b>${P[k][0]}</b><span id="v-${k}"></span></div>`;
+$("panel").innerHTML = G.map(([h, ks]) => `<div class="box"><header><h2>${h}</h2>${h == "Echo" ? '<label data-param="sync">Sync <select id="sync" aria-label="Echo sync"></select></label>' : ""}</header><div class="knobs">${ks.map(knob).join("")}</div></div>`).join("")
   + `<div class="box"><header><h2>Output</h2></header><div id="outk">${knob("vol")}${fx ? knob("send") + "<p>Input sends the track's audio into the echo and reverb. The track itself passes through unchanged.</p>"
-    : '<div><button id="kf" aria-pressed="false">MIDI sets pitch</button></div><p>Play it from MIDI notes, the mandala, or by automating "Siren on".</p>'}</div></div>`;
+    : '<div><button id="kf" aria-pressed="false" data-param="keyfollow">MIDI sets pitch</button></div><p>Play it from MIDI notes, the mandala, or by automating "Siren on".</p>'}</div></div>`;
 
 for (const [id, list] of [["wave", waves], ["lfo", lfos]])
   $(id).insertAdjacentHTML("beforeend", list.map((w, i) => `<button data-i="${i}" aria-label="${names[w]}" title="${names[w]}"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="${shapes[w]}"/></svg></button>`).join(""));
@@ -140,9 +166,9 @@ for (const k of ids) {
   sl[k].valueChangedEvent.addListener(() => { S[k] = sl[k].getScaledValue(); show(k) });
 }
 for (const c of Object.values(combo)) { c.valueChangedEvent.addListener(drawSegs); c.propertiesChangedEvent.addListener(drawSegs) }
-$("wave").onclick = e => { const b = e.target.closest("button"); if (b) { combo.wave.setChoiceIndex(+b.dataset.i); drawSegs() } };
-$("lfo").onclick = e => { const b = e.target.closest("button"); if (b) { combo.lfo.setChoiceIndex(+b.dataset.i); drawSegs() } };
-$("sync").onchange = e => { combo.sync.setChoiceIndex(+e.target.value); drawSegs() };
+$("wave").onclick = e => { const b = e.target.closest("button"); if (b) { combo.wave.setChoiceIndex(+b.dataset.i); drawSegs(); markDirty() } };
+$("lfo").onclick = e => { const b = e.target.closest("button"); if (b) { combo.lfo.setChoiceIndex(+b.dataset.i); drawSegs(); markDirty() } };
+$("sync").onchange = e => { combo.sync.setChoiceIndex(+e.target.value); drawSegs(); markDirty() };
 if (keyf) {
   const kf = () => $("kf").setAttribute("aria-pressed", !!keyf.getValue());
   keyf.valueChangedEvent.addListener(kf);
@@ -150,30 +176,139 @@ if (keyf) {
 }
 
 // ---------- presets ----------
-let cur = "Classic", mine = null, base = { ...presets.Classic };
+// Built-in presets stay fixed; your own live as files in Documents\Dub Siren\Presets (shared by both plug-ins).
+const listPresets = Juce.getNativeFunction("listPresets"), loadPreset = Juce.getNativeFunction("loadPreset"),
+  savePreset = Juce.getNativeFunction("savePreset"), renamePreset = Juce.getNativeFunction("renamePreset"),
+  deletePreset = Juce.getNativeFunction("deletePreset"), paramMenu = Juce.getNativeFunction("paramMenu");
+const soundIds = Object.keys(P).filter(k => k != "vol" && k != "send");
+let cur = { kind: "builtin", name: "Classic" }, dirty = false, mine = null, users = [], base = { ...presets.Classic };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const key = p => p.kind + ":" + p.name;
+const all = () => [...Object.keys(presets).map(name => ({ kind: "builtin", name })), ...(mine ? [{ kind: "project", name: "Mine" }] : []), ...users.map(name => ({ kind: "user", name }))];
+
+function snapshot() {
+  const p = { version: 1, wave: combo.wave.getChoiceIndex(), lfo: combo.lfo.getChoiceIndex(), sync: combo.sync.getChoiceIndex() };
+  for (const k of soundIds) if (S[k] !== undefined) p[k] = +S[k].toFixed(5);
+  return p;
+}
 function apply(p) {
-  for (const k of Object.keys(P)) if (p[k] !== undefined && sl[k] && k != "vol" && k != "send") { sl[k].sliderDragStarted(); send(k, p[k]); sl[k].sliderDragEnded() }
-  combo.wave.setChoiceIndex(p.wave); combo.lfo.setChoiceIndex(p.lfo); drawSegs();
+  for (const k of soundIds) if (typeof p[k] == "number" && sl[k]) { sl[k].sliderDragStarted(); send(k, p[k], false); sl[k].sliderDragEnded() }
+  if (p.wave >= 0) combo.wave.setChoiceIndex(p.wave);
+  if (p.lfo >= 0) combo.lfo.setChoiceIndex(p.lfo);
+  if (p.sync >= 0) combo.sync.setChoiceIndex(p.sync);
+  drawSegs();
 }
-function drawPresets() {
-  const all = [...Object.keys(presets), ...(mine ? ["Mine"] : [])];
-  if ($("presets").children.length != all.length) $("presets").innerHTML = all.map(p => `<button data-p="${p}">${p}</button>`).join("");
-  for (const b of $("presets").children) b.setAttribute("aria-pressed", b.dataset.p == cur);
+function drawPreset() {
+  $("pcur").textContent = cur.name + (dirty ? " *" : "");
+  $("pname").title = cur.kind == "user" ? "Your preset" : cur.kind == "project" ? "Saved in this project" : "Built-in preset";
+  $("psave").disabled = cur.kind != "user";
+  $("psave").classList.toggle("dim", cur.kind != "user");
 }
-const remember = () => setUi(cur, mine ? JSON.stringify(mine) : "");
-$("presets").onclick = e => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.p; base = { ...(cur == "Mine" ? mine : presets[cur]) }; apply(base); drawPresets(); remember() };
-$("save").onclick = () => {
-  mine = { wave: combo.wave.getChoiceIndex(), lfo: combo.lfo.getChoiceIndex() };
-  for (const k of ids) if (k != "vol" && k != "send") mine[k] = S[k];
-  base = { ...mine }; cur = "Mine"; drawPresets(); remember();
-  $("save").textContent = "Saved"; setTimeout(() => $("save").textContent = "Save as Mine", 1200);
+const remember = () => setUi(key(cur), mine ? JSON.stringify(mine) : "");
+function markDirty() { if (!dirty) { dirty = true; drawPreset() } }
+async function refresh() { try { users = (await listPresets()) || [] } catch { users = [] } }
+async function choose(p) {
+  let data = p.kind == "builtin" ? presets[p.name] : p.kind == "project" ? mine : await loadPreset(p.name);
+  if (!data) { await refresh(); flash("That preset file is gone."); return }
+  cur = p; base = { ...data }; apply(data); dirty = false; drawPreset(); remember();
+}
+function step(d) { const l = all(), i = l.findIndex(p => key(p) == key(cur)); choose(l[(i + d + l.length) % l.length]) }
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+
+// The list
+function drawList() {
+  const row = p => `<div class="prow" data-k="${esc(key(p))}"><button class="pl" data-k="${esc(key(p))}" aria-current="${key(p) == key(cur)}">${esc(p.name)}</button>${p.kind == "user" ? '<button class="ren">Rename</button><button class="del">Delete</button>' : ""}</div>`;
+  const l = all();
+  $("plist").innerHTML = "<h3>Built-in</h3>" + l.filter(p => p.kind == "builtin").map(row).join("")
+    + (mine ? "<h3>Saved in this project</h3>" + row({ kind: "project", name: "Mine" }) : "")
+    + "<h3>Your presets</h3>" + (users.length ? l.filter(p => p.kind == "user").map(row).join("") : "<p>None yet. Use Save as\u2026 to add one.</p>");
+}
+async function openList(open) {
+  if (open) { await refresh(); drawList() }
+  $("plist").hidden = !open; $("pname").setAttribute("aria-expanded", open);
+}
+$("pname").onclick = () => openList($("plist").hidden);
+addEventListener("pointerdown", e => { if (!$("plist").hidden && !e.target.closest("#plist,#pname")) openList(false) });
+$("plist").onclick = async e => {
+  const r = e.target.closest(".prow"); if (!r) return;
+  const [kind, ...rest] = r.dataset.k.split(":"), name = rest.join(":");
+  if (e.target.classList.contains("pl")) { await choose({ kind, name }); openList(false); return }
+  if (e.target.classList.contains("ren")) {
+    r.innerHTML = `<input value="${esc(name)}" maxlength="60" aria-label="New name"><button class="ok">OK</button><button class="no">Cancel</button>`;
+    const inp = r.querySelector("input"); inp.focus(); inp.select();
+    const go = async () => {
+      const res = await renamePreset(name, inp.value);
+      if (res == "exists") { inp.setCustomValidity("taken"); inp.title = "A preset with that name exists"; inp.style.borderColor = "var(--coral)"; return }
+      if (res == "badname" || res == "error") { inp.style.borderColor = "var(--coral)"; return }
+      if (cur.kind == "user" && cur.name == name) { cur = { kind: "user", name: res }; drawPreset(); remember() }
+      await refresh(); drawList();
+    };
+    inp.onkeydown = ev => { if (ev.key == "Enter") go(); if (ev.key == "Escape") drawList(); ev.stopPropagation() };
+    r.querySelector(".ok").onclick = go; r.querySelector(".no").onclick = drawList;
+  }
+  if (e.target.classList.contains("del")) {
+    r.innerHTML = `<span class="pl">Delete \u201c${esc(name)}\u201d?</span><button class="warn yes">Delete</button><button class="no">Keep</button>`;
+    r.querySelector(".no").onclick = drawList;
+    r.querySelector(".yes").onclick = async () => {
+      await deletePreset(name);
+      if (cur.kind == "user" && cur.name == name) { cur = { kind: "builtin", name: "Classic" }; dirty = true; drawPreset(); remember() }
+      await refresh(); drawList();
+    };
+  }
 };
-getUi().then(u => {
+
+// Saving
+let flashT;
+function flash(t) { $("pmsg").textContent = t; clearTimeout(flashT); flashT = setTimeout(() => $("pmsg").textContent = "", 2500) }
+let replacing = null;
+function showForm(show) {
+  $("pform").hidden = !show; $("pbar").hidden = show; $("pmsg").textContent = ""; replacing = null; $("pok").textContent = "Save";
+  if (show) { openList(false); $("pin").value = cur.kind == "user" ? cur.name : ""; $("pin").focus(); $("pin").select() }
+}
+$("psaveas").onclick = () => showForm(true);
+$("pcancel").onclick = () => showForm(false);
+$("pin").oninput = () => { replacing = null; $("pok").textContent = "Save"; $("pmsg").textContent = "" };
+$("pin").onkeydown = e => { if (e.key == "Escape") showForm(false); e.stopPropagation() };
+$("pform").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("pin").value;
+  const res = await savePreset(name, snapshot(), replacing == name);
+  if (res == "exists") { replacing = name; $("pok").textContent = "Replace"; $("pmsg").textContent = "That name is taken. Replace it?"; return }
+  if (res == "badname") { $("pmsg").textContent = "Type a name first."; return }
+  if (res == "error") { $("pmsg").textContent = "Couldn't save the file."; return }
+  cur = { kind: "user", name: res }; base = snapshot(); dirty = false; await refresh(); showForm(false); drawPreset(); remember(); flash("Saved");
+};
+$("psave").onclick = async () => {
+  if (cur.kind != "user") return showForm(true);
+  const res = await savePreset(cur.name, snapshot(), true);
+  if (res == "error") return flash("Couldn't save the file.");
+  base = snapshot(); dirty = false; drawPreset(); $("psave").textContent = "Saved"; setTimeout(() => $("psave").textContent = "Save", 1200);
+};
+
+getUi().then(async u => {
   try { mine = u.mine ? JSON.parse(u.mine) : null } catch { mine = null }
-  cur = u.preset || "Classic"; if (cur == "Mine" && !mine) cur = "Classic";
-  base = { ...(cur == "Mine" ? mine : presets[cur] || presets.Classic) }; drawPresets();
+  for (const [id, i] of Object.entries(u.params || {})) for (const el of document.querySelectorAll(`[data-param="${id}"]`)) el.setAttribute("data-pidx", i);
+  await refresh();
+  let p = u.preset || "builtin:Classic";
+  if (!p.includes(":")) p = (p == "Mine" ? "project:" : "builtin:") + p;          // projects saved by version 1.0
+  const [kind, ...rest] = p.split(":"), name = rest.join(":");
+  cur = { kind, name };
+  if ((kind == "builtin" && !presets[name]) || (kind == "project" && !mine) || (kind == "user" && !users.includes(name))) cur = { kind: "builtin", name: "Classic" };
+  base = { ...(cur.kind == "builtin" ? presets[cur.name] : cur.kind == "project" ? mine : (await loadPreset(cur.name)) || presets.Classic) };
+  drawPreset();
 });
-drawPresets();
+drawPreset();
+
+// Right-click on a control opens the DAW's menu for its parameter; the web view's own menu never shows.
+addEventListener("contextmenu", e => {
+  if (e.target.closest("input")) return;
+  e.preventDefault();
+  const el = e.target.closest("[data-param]");
+  if (el) paramMenu(el.dataset.param);
+});
+const finder = new Juce.ControlParameterIndexUpdater("data-pidx");
+addEventListener("mousemove", e => finder.handleMouseMove(e));
 
 // ---------- knobs ----------
 for (const k of ids) {
@@ -205,11 +340,13 @@ $("tap").onpointerdown = () => {
   if (taps.length > 1) { if (combo.sync.getChoiceIndex() > 0) { combo.sync.setChoiceIndex(0); drawSegs() } sl.time.sliderDragStarted(); send("time", val("time", norm("time", (t - taps[0]) / (taps.length - 1) / 1000))); sl.time.sliderDragEnded() }
 };
 addEventListener("keydown", e => {
+  if (e.target.closest?.("input")) return;
+  if (e.key == "Escape") { openList(false); return }
   if (e.repeat) { if (e.code == "Space") e.preventDefault(); return }
   if (e.code == "Space" && !e.target.closest?.("select")) { e.preventDefault(); down() }
   if (e.key.toLowerCase() == "l" && !e.ctrlKey && !e.metaKey) $("latch").click();
 });
-addEventListener("keyup", e => { if (e.code == "Space") { e.preventDefault(); up() } });
+addEventListener("keyup", e => { if (e.target.closest?.("input")) return; if (e.code == "Space") { e.preventDefault(); up() } });
 addEventListener("blur", up);
 
 // ---------- waveform ring and turning mandala ----------

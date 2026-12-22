@@ -29,7 +29,13 @@ BOTH
 - Every knob can be automated. "Sync" locks the echo time to your song
   tempo (Free uses the Time knob).
 - Repeats above 100% makes the echo build on itself. Kill echo clears it.
-- Save as Mine keeps one sound of your own inside the project.
+- Presets: the arrows step through them, the name opens the list. Save as...
+  stores the current sound under a new name, Save updates your preset, and
+  the list lets you rename or delete your own. Your presets are files in
+  Documents\Dub Siren\Presets, shared by both plug-ins and every project.
+  They keep the sound and Sync, not Volume or Input.
+- Right-click any control for your DAW's menu for it, e.g. in FL Studio
+  "Create automation clip" or "Link to controller".
 - Start with the volume low on a big sound system.
 
 The window needs Microsoft Edge WebView2, which is part of Windows 10 and 11.
