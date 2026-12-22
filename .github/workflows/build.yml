@@ -42,8 +42,10 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
           Expand-Archive pluginval.zip -DestinationPath pluginval
           foreach ($p in @("build/DubSiren_artefacts/Release/VST3/Dub Siren.vst3", "build/DubSirenFX_artefacts/Release/VST3/Dub Siren FX.vst3")) {
-            ./pluginval/pluginval.exe --strictness-level 5 --skip-gui-tests --validate-in-process --validate "$p"
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+            # pluginval is a windowed program, so wait for it explicitly to read its exit code.
+            $r = Start-Process ./pluginval/pluginval.exe -ArgumentList @("--strictness-level", "5", "--skip-gui-tests", "--validate-in-process", "--validate", "`"$p`"") -NoNewWindow -Wait -PassThru
+            Write-Host "pluginval exit code for ${p}: $($r.ExitCode)"
+            if ($r.ExitCode -ne 0) { exit 1 }
           }
 
       - name: Package
