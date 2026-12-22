@@ -20,7 +20,7 @@ cmake -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release --target DubSiren_VST3 DubSirenFX_VST3
 ```
 
-JUCE 8 is downloaded automatically. Each push to `main` builds and tests the plug-ins on GitHub Actions; a `v*` tag also publishes a release.
+JUCE 8 is downloaded automatically. Each push to `main` builds and tests the plug-ins on GitHub Actions and publishes the release for the version set in `CMakeLists.txt`.
 
 Add `-DDUBSIREN_TESTS=ON` to build `EngineTest` (renders the sound engine offline and checks levels) and `HostTest` (loads the VST3s like a DAW does).
 
