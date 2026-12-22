@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dub Siren</title>
+<style>
+@font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Berkshire Swash";font-weight:400;src:url(fonts/berkshire-swash.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#5a0c2d;--ink:#fdd3a2;--red:#e83545;--pale:#5f2d8a;--peach:#fcc284;--coral:#f27c72;--gold:#ffc81e;--line:#1f0d17;--deep:#3b1660}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.35 Barlow,"Segoe UI",Arial,sans-serif;overflow:auto;-webkit-user-select:none;user-select:none;cursor:default}
+main{min-height:100%;padding:14px 18px 16px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto 1fr;gap:12px 22px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font:400 34px/1 "Berkshire Swash",Georgia,serif;margin:0 6px 0 0;white-space:nowrap}
+h1 small{font:700 14px Barlow,sans-serif;color:var(--gold);margin-left:6px;vertical-align:middle}
+#presets{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+h2{font-size:14px;font-weight:700;margin:0;padding-left:6px}
+button,select{font:700 14px/1 Barlow,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--pale);border:2px solid var(--line);border-radius:10px;min-height:38px;padding:0 12px;cursor:pointer}
+button:hover{filter:brightness(1.12)}
+button[aria-pressed=true]{background:var(--gold);color:#3d0620}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+#cone{position:relative;width:min(100%,calc(100vh - 330px),420px);min-width:220px;aspect-ratio:1;border:0;border-radius:50%;padding:0;background:none;touch-action:none;margin-bottom:22px;flex:none}
+#cone:hover{filter:none}
+#cone canvas{position:absolute;inset:0;width:100%;height:100%}
+#mem{position:absolute;inset:14%;width:72%;height:72%;pointer-events:none}
+#octo{position:absolute;inset:14%;background:var(--red);-webkit-mask:url(octo.webp) center/100% 100% no-repeat;mask:url(octo.webp) center/100% 100% no-repeat}
+#cone.on #octo{background:var(--gold)}
+#cap{position:absolute;left:0;right:0;top:calc(100% + 4px);text-align:center;font:400 18px/1 "Berkshire Swash",Georgia,serif}
+.row{display:flex;gap:6px;width:100%;max-width:440px}
+.row>*{flex:1;padding:0 6px}
+#kill{background:var(--coral);color:#3d0620}
+.seg{display:flex;gap:6px;width:100%;max-width:440px;align-items:center}
+.seg span{width:74px;flex:none;font-weight:700;font-size:13px}
+.seg button{flex:1;padding:0;display:grid;place-items:center;min-height:34px}
+.seg svg{width:28px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round}
+#panel{display:grid;gap:9px;align-content:start}
+.box{background:var(--pale);border:2px solid var(--line);border-radius:16px;padding:7px 8px 8px}
+.box header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:2px}
+.k{text-align:center;font-size:13px;line-height:1.15}
+.dial{width:58px;height:58px;margin:0 auto 2px;border-radius:50%;touch-action:none;cursor:ns-resize;display:grid;place-items:center;background:conic-gradient(from 225deg,var(--gold) calc(var(--v)*270deg),var(--deep) 0 270deg,transparent 0)}
+.dial i{width:46px;height:46px;border-radius:50%;background:var(--peach);border:2px solid var(--line);transform:rotate(calc(var(--v)*270deg - 135deg));position:relative}
+.dial i::after{content:"";position:absolute;left:calc(50% - 5px);top:3px;width:10px;height:18px;border-radius:50%/32% 32% 68% 68%;background:var(--bg)}
+.k b{display:block}
+.k span{font-size:12px;font-variant-numeric:tabular-nums;opacity:.9}
+.dim{opacity:.45}
+select{min-height:30px;padding:0 26px 0 10px;border-radius:8px;font-size:13px;-webkit-appearance:none;appearance:none;background:var(--deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23fdd3a2'/%3E%3C/svg%3E") no-repeat right 9px center}
+option{background:var(--deep);color:var(--ink)}
+#outk{display:flex;gap:10px;align-items:center;margin-top:2px}
+#outk .k{width:25%}
+#outk p{margin:0;font-size:12.5px;line-height:1.3;flex:1;opacity:.92}
+#kf{min-height:34px;font-size:13px}
+@media (max-width:760px){main{grid-template-columns:1fr}#cone{width:min(78vw,340px)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Dub Siren<small id="fxtag" hidden>FX</small></h1>
+  <div id="presets" role="group" aria-label="Presets"></div>
+  <button id="save">Save as Mine</button>
+</header>
+<section id="stage" aria-label="Trigger">
+  <button id="cone" aria-label="Siren, hold to play"><img id="mem" src="mandala.webp" alt="" draggable="false"><span id="octo"></span><canvas id="scope"></canvas><span id="cap">Hold</span></button>
+  <div class="row"><button id="latch" aria-pressed="false">Latch</button><button id="tap">Tap echo</button><button id="kill">Kill echo</button></div>
+  <div class="seg" id="wave"><span>Siren wave</span></div>
+  <div class="seg" id="lfo"><span>LFO shape</span></div>
+</section>
+<section id="panel" aria-label="Controls"></section>
+</main>
+<script type="module">
+import * as Juce from "./juce/index.js";
+{
+const $ = id => document.getElementById(id);
+const B = window.__JUCE__.backend;
+const known = window.__JUCE__.initialisationData.__juce__sliders;
+const fx = known.includes("send");
+$("fxtag").hidden = !fx;
+
+const hz = v => v < 1000 ? Math.round(v) + " Hz" : (v / 1000).toFixed(1) + " kHz", pc = v => Math.round(v * 100) + "%", sec = v => v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(1) + " s";
+// id: label, min, max, logarithmic, formatter (must match Params.h)
+const P = {
+  pitch: ["Pitch", 60, 2000, 1, hz], rate: ["Speed", .1, 25, 1, v => v.toFixed(1) + " Hz"], depth: ["Depth", 0, 2400, 0, v => (v / 100).toFixed(1) + " st"], drop: ["Drop", 0, 4, 0, v => v.toFixed(1) + " oct"],
+  time: ["Time", .04, 1.5, 1, sec], fb: ["Repeats", 0, 1.15, 0, pc], tone: ["Tone", 300, 8000, 1, hz], echo: ["Level", 0, 1, 0, pc],
+  cut: ["Cutoff", 150, 12000, 1, hz], res: ["Resonance", 0, 20, 0, v => v.toFixed(0) + " dB"], tail: ["Release", .03, 4, 1, sec], verb: ["Reverb", 0, 1, 0, pc],
+  vol: [fx ? "Effect" : "Volume", 0, 1, 0, pc], send: ["Input", 0, 1, 0, pc]
+};
+const G = [["Siren", ["pitch", "rate", "depth", "drop"]], ["Echo", ["time", "fb", "tone", "echo"]], ["Filter and space", ["cut", "res", "tail", "verb"]]];
+const waves = ["square", "sawtooth", "triangle", "sine"], lfos = ["triangle", "sine", "square", "rise", "fall"];
+const mk = (pitch, rate, depth, drop, time, fb, tone, echo, cut, res, tail, verb, wave, lfo) => ({ pitch, rate, depth, drop, time, fb, tone, echo, cut, res, tail, verb, wave: waves.indexOf(wave), lfo: lfos.indexOf(lfo) });
+const presets = {
+  Classic: mk(520, 3.2, 700, 1, .375, .68, 2200, .6, 4500, 3, .25, .2, "square", "triangle"),
+  Police: mk(760, .35, 600, .3, .42, .55, 2600, .45, 5000, 2, .3, .3, "sawtooth", "sine"),
+  "Two-tone": mk(600, 2, 500, 0, .5, .62, 2000, .55, 3500, 2, .08, .2, "square", "square"),
+  Laser: mk(900, 9, 2200, 2, .19, .75, 3500, .65, 9000, 5, .15, .25, "sawtooth", "fall"),
+  "Bomb drop": mk(1100, .4, 500, 4, .46, .72, 1600, .6, 6000, 4, 2.6, .45, "sine", "sine"),
+  Riser: mk(260, 1.4, 2100, 0, .3, .7, 2400, .6, 3800, 9, .2, .25, "sawtooth", "rise"),
+  "Air horn": mk(440, 24, 45, .4, .36, .6, 1900, .5, 3200, 6, .12, .35, "sawtooth", "triangle")
+};
+const shapes = { sine: "M2 10C6 0 12 0 16 10S26 20 30 10", triangle: "M2 10 9 2 23 18 30 10", square: "M2 10V3H16V17H30V10", sawtooth: "M2 17 16 3V17L30 3V17", rise: "M2 17 16 3V17L30 3V17", fall: "M2 17V3L16 17V3L30 17" };
+const names = { sine: "Sine", triangle: "Triangle", square: "Square", sawtooth: "Saw", rise: "Rising saw", fall: "Falling saw" };
+
+// ---------- link to the plug-in parameters ----------
+const S = {}, sl = {};
+const ids = Object.keys(P).filter(k => known.includes(k));
+const norm = (k, v) => { const [, a, b, l] = P[k]; return Math.min(1, Math.max(0, l ? Math.log(v / a) / Math.log(b / a) : (v - a) / (b - a))) };
+const val = (k, n) => { const [, a, b, l] = P[k]; n = Math.min(1, Math.max(0, n)); return l ? a * (b / a) ** n : a + (b - a) * n };
+function send(k, v) { const st = sl[k]; st.scaledValue = v; B.emitEvent(st.identifier, { eventType: "valueChanged", value: v }); S[k] = v; show(k) }
+const combo = { wave: Juce.getComboBoxState("wave"), lfo: Juce.getComboBoxState("lfo"), sync: Juce.getComboBoxState("sync") };
+const trig = Juce.getToggleState("trigger");
+const keyf = fx ? null : Juce.getToggleState("keyfollow");
+const kill = Juce.getNativeFunction("kill"), getUi = Juce.getNativeFunction("getUi"), setUi = Juce.getNativeFunction("setUi");
+
+// ---------- build the controls ----------
+const knob = k => `<div class="k" id="w-${k}"><div class="dial" id="k-${k}" role="slider" tabindex="0" aria-label="${P[k][0]}"><i></i></div><b>${P[k][0]}</b><span id="v-${k}"></span></div>`;
+$("panel").innerHTML = G.map(([h, ks]) => `<div class="box"><header><h2>${h}</h2>${h == "Echo" ? '<label>Sync <select id="sync" aria-label="Echo sync"></select></label>' : ""}</header><div class="knobs">${ks.map(knob).join("")}</div></div>`).join("")
+  + `<div class="box"><header><h2>Output</h2></header><div id="outk">${knob("vol")}${fx ? knob("send") + "<p>Input sends the track's audio into the echo and reverb. The track itself passes through unchanged.</p>"
+    : '<div><button id="kf" aria-pressed="false">MIDI sets pitch</button></div><p>Play it from MIDI notes, the mandala, or by automating "Siren on".</p>'}</div></div>`;
+
+for (const [id, list] of [["wave", waves], ["lfo", lfos]])
+  $(id).insertAdjacentHTML("beforeend", list.map((w, i) => `<button data-i="${i}" aria-label="${names[w]}" title="${names[w]}"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="${shapes[w]}"/></svg></button>`).join(""));
+
+function show(k) {
+  const d = $("k-" + k); if (!d || S[k] === undefined) return;
+  d.style.setProperty("--v", norm(k, S[k])); d.setAttribute("aria-valuetext", P[k][4](S[k])); $("v-" + k).textContent = P[k][4](S[k]);
+}
+function drawSegs() {
+  for (const id of ["wave", "lfo"]) { const i = combo[id].getChoiceIndex(); for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", +b.dataset.i == i) }
+  const sy = combo.sync, sel = $("sync");
+  if (sel.options.length != sy.properties.choices.length) sel.innerHTML = sy.properties.choices.map((c, i) => `<option value="${i}">${c}</option>`).join("");
+  sel.value = sy.getChoiceIndex();
+  $("w-time").classList.toggle("dim", sy.getChoiceIndex() > 0);
+}
+for (const k of ids) {
+  sl[k] = Juce.getSliderState(k);
+  sl[k].valueChangedEvent.addListener(() => { S[k] = sl[k].getScaledValue(); show(k) });
+}
+for (const c of Object.values(combo)) { c.valueChangedEvent.addListener(drawSegs); c.propertiesChangedEvent.addListener(drawSegs) }
+$("wave").onclick = e => { const b = e.target.closest("button"); if (b) { combo.wave.setChoiceIndex(+b.dataset.i); drawSegs() } };
+$("lfo").onclick = e => { const b = e.target.closest("button"); if (b) { combo.lfo.setChoiceIndex(+b.dataset.i); drawSegs() } };
+$("sync").onchange = e => { combo.sync.setChoiceIndex(+e.target.value); drawSegs() };
+if (keyf) {
+  const kf = () => $("kf").setAttribute("aria-pressed", !!keyf.getValue());
+  keyf.valueChangedEvent.addListener(kf);
+  $("kf").onclick = () => { keyf.setValue(!keyf.getValue()); kf() };
+}
+
+// ---------- presets ----------
+let cur = "Classic", mine = null, base = { ...presets.Classic };
+function apply(p) {
+  for (const k of Object.keys(P)) if (p[k] !== undefined && sl[k] && k != "vol" && k != "send") { sl[k].sliderDragStarted(); send(k, p[k]); sl[k].sliderDragEnded() }
+  combo.wave.setChoiceIndex(p.wave); combo.lfo.setChoiceIndex(p.lfo); drawSegs();
+}
+function drawPresets() {
+  const all = [...Object.keys(presets), ...(mine ? ["Mine"] : [])];
+  if ($("presets").children.length != all.length) $("presets").innerHTML = all.map(p => `<button data-p="${p}">${p}</button>`).join("");
+  for (const b of $("presets").children) b.setAttribute("aria-pressed", b.dataset.p == cur);
+}
+const remember = () => setUi(cur, mine ? JSON.stringify(mine) : "");
+$("presets").onclick = e => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.p; base = { ...(cur == "Mine" ? mine : presets[cur]) }; apply(base); drawPresets(); remember() };
+$("save").onclick = () => {
+  mine = { wave: combo.wave.getChoiceIndex(), lfo: combo.lfo.getChoiceIndex() };
+  for (const k of ids) if (k != "vol" && k != "send") mine[k] = S[k];
+  base = { ...mine }; cur = "Mine"; drawPresets(); remember();
+  $("save").textContent = "Saved"; setTimeout(() => $("save").textContent = "Save as Mine", 1200);
+};
+getUi().then(u => {
+  try { mine = u.mine ? JSON.parse(u.mine) : null } catch { mine = null }
+  cur = u.preset || "Classic"; if (cur == "Mine" && !mine) cur = "Classic";
+  base = { ...(cur == "Mine" ? mine : presets[cur] || presets.Classic) }; drawPresets();
+});
+drawPresets();
+
+// ---------- knobs ----------
+for (const k of ids) {
+  const d = $("k-" + k); let y = null, n = 0, last = 0, moved = 0;
+  d.onpointerdown = e => { if (y !== null) return; d.setPointerCapture(e.pointerId); y = e.clientY; n = norm(k, S[k]); moved = 0; sl[k].sliderDragStarted() };
+  d.onpointermove = e => { if (y === null) return; const dy = y - e.clientY; y = e.clientY; moved += Math.abs(dy); n = Math.min(1, Math.max(0, n + dy / (e.shiftKey ? 900 : 190))); if (dy) send(k, val(k, n)) };
+  d.onpointerup = d.onpointercancel = () => {
+    if (y === null) return; y = null; sl[k].sliderDragEnded();
+    if (moved < 5) { const t = performance.now(); if (t - last < 350) { const b = base[k] ?? sl[k].properties.start; if (base[k] !== undefined) { sl[k].sliderDragStarted(); send(k, b); sl[k].sliderDragEnded() } last = 0 } else last = t }
+  };
+  d.addEventListener("wheel", e => { e.preventDefault(); sl[k].sliderDragStarted(); send(k, val(k, norm(k, S[k]) - Math.sign(e.deltaY) * .02)); sl[k].sliderDragEnded() }, { passive: false });
+  d.onkeydown = e => { const s = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key]; if (s) { e.preventDefault(); send(k, val(k, norm(k, S[k]) + s)) } };
+}
+
+// ---------- trigger ----------
+let latched = false, held = false, on = false;
+const cone = $("cone");
+function label() { $("cap").textContent = on ? (latched ? "Tap to stop" : "Playing") : latched ? "Tap to play" : "Hold"; cone.classList.toggle("on", on) }
+function down() { if (latched) trig.setValue(!trig.getValue()); else { held = true; trig.setValue(true) } }
+function up() { if (held) { held = false; if (!latched) trig.setValue(false) } }
+cone.onpointerdown = e => { if (e.button) return; cone.setPointerCapture(e.pointerId); down() };
+cone.onpointerup = cone.onpointercancel = up;
+cone.oncontextmenu = e => e.preventDefault();
+$("latch").onclick = () => { latched = !latched; if (latched) held = false; else if (trig.getValue()) trig.setValue(false); $("latch").setAttribute("aria-pressed", latched); label() };
+$("kill").onclick = () => kill();
+let taps = [];
+$("tap").onpointerdown = () => {
+  const t = performance.now(); if (taps.length && t - taps.at(-1) > 1600) taps = []; taps.push(t); taps = taps.slice(-5);
+  if (taps.length > 1) { if (combo.sync.getChoiceIndex() > 0) { combo.sync.setChoiceIndex(0); drawSegs() } sl.time.sliderDragStarted(); send("time", val("time", norm("time", (t - taps[0]) / (taps.length - 1) / 1000))); sl.time.sliderDragEnded() }
+};
+addEventListener("keydown", e => {
+  if (e.repeat) { if (e.code == "Space") e.preventDefault(); return }
+  if (e.code == "Space" && !e.target.closest?.("select")) { e.preventDefault(); down() }
+  if (e.key.toLowerCase() == "l" && !e.ctrlKey && !e.metaKey) $("latch").click();
+});
+addEventListener("keyup", e => { if (e.code == "Space") { e.preventDefault(); up() } });
+addEventListener("blur", up);
+
+// ---------- waveform ring and turning mandala ----------
+const cv = $("scope"), x = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)");
+let buf = new Array(256).fill(0), lvl = 0, rot = 0;
+B.addEventListener("scope", d => { buf = d.s; if (d.on != on) { on = d.on; label() } });
+function frame() {
+  requestAnimationFrame(frame);
+  const w = cv.clientWidth, r = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width != Math.round(w * r)) cv.width = cv.height = Math.round(w * r);
+  x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, w);
+  let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v)); lvl = Math.max(p, lvl * .9);
+  x.beginPath();
+  for (let i = 0; i <= 256; i++) { const a = i / 256 * 2 * Math.PI, q = still.matches ? 0 : buf[i % 256] * Math.min(1, (i < 20 ? i : 256 - i) / 20), d = w * (.43 + q * .1); x.lineTo(w / 2 + Math.sin(a) * d, w / 2 - Math.cos(a) * d) }
+  x.strokeStyle = "#ffc81e"; x.lineWidth = 3.5; x.lineJoin = "round"; x.stroke();
+  if (!still.matches) { rot = (rot + lvl * .6) % 360; $("mem").style.transform = `rotate(${rot}deg)`; $("octo").style.transform = `scale(${1 + lvl * .035})` }
+}
+frame(); label();
+}
+</script>
+</body>
+</html>

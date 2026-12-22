@@ -1,0 +1,69 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the WebView2 SDK (linked into the plug-ins)
+        shell: pwsh
+        run: |
+          Register-PackageSource -ProviderName NuGet -Name nugetRepository -Location https://www.nuget.org/api/v2 -Trusted -Force
+          Install-Package Microsoft.Web.WebView2 -Scope CurrentUser -RequiredVersion 1.0.1901.177 -Source nugetRepository -Force
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DDUBSIREN_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel --target DubSiren_VST3 DubSirenFX_VST3 EngineTest HostTest
+
+      - name: Test the sound engine
+        working-directory: build
+        run: ./EngineTest_artefacts/Release/EngineTest.exe
+
+      - name: Test the plug-ins in a host
+        shell: pwsh
+        run: |
+          ./build/HostTest_artefacts/Release/HostTest.exe "build/DubSiren_artefacts/Release/VST3/Dub Siren.vst3" "build/DubSirenFX_artefacts/Release/VST3/Dub Siren FX.vst3"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Validate with pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          foreach ($p in @("build/DubSiren_artefacts/Release/VST3/Dub Siren.vst3", "build/DubSirenFX_artefacts/Release/VST3/Dub Siren FX.vst3")) {
+            ./pluginval/pluginval.exe --strictness-level 5 --skip-gui-tests --validate-in-process --validate "$p"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/DubSiren | Out-Null
+          Copy-Item -Recurse "build/DubSiren_artefacts/Release/VST3/Dub Siren.vst3" dist/DubSiren/
+          Copy-Item -Recurse "build/DubSirenFX_artefacts/Release/VST3/Dub Siren FX.vst3" dist/DubSiren/
+          Copy-Item INSTALL.txt dist/DubSiren/
+          Compress-Archive -Path dist/DubSiren/* -DestinationPath dist/DubSiren-Windows-VST3.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DubSiren-Windows-VST3
+          path: dist/DubSiren-Windows-VST3.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/DubSiren-Windows-VST3.zip
+          body_path: INSTALL.txt

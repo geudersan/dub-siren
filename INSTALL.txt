@@ -1,0 +1,39 @@
+Dub Siren and Dub Siren FX, VST3 for Windows (64-bit)
+
+INSTALL
+1. Unzip.
+2. Copy both "Dub Siren.vst3" and "Dub Siren FX.vst3" into
+   C:\Program Files\Common Files\VST3
+   (Windows asks for administrator permission; click Continue.)
+3. Rescan plug-ins:
+   - Ableton Live: Options > Settings > Plug-Ins, turn on "Use VST3 Plug-In
+     System Folders", then click Rescan. The plug-ins appear under
+     Plug-Ins > Johannes Geuder.
+   - FL Studio: Options > Manage plugins > Find installed plugins
+     (or Find more plugins), then star them so they show in the browser.
+
+THE TWO PLUG-INS
+Dub Siren (instrument)
+  Put it on a MIDI track. Any note sounds the siren; letting go drops the
+  pitch and leaves the echo ringing. Turn on "MIDI sets pitch" to play
+  melodies instead of using the Pitch knob.
+
+Dub Siren FX (audio effect)
+  Put it on any audio track, a return or the master. The track passes
+  through unchanged; "Input" sends it into the dub echo and spring reverb.
+  The siren is added on top: hold the mandala, or automate "Siren on".
+
+BOTH
+- Hold the mandala to play, or press Latch so one click starts it and the
+  next stops it.
+- Every knob can be automated. "Sync" locks the echo time to your song
+  tempo (Free uses the Time knob).
+- Repeats above 100% makes the echo build on itself. Kill echo clears it.
+- Save as Mine keeps one sound of your own inside the project.
+- Start with the volume low on a big sound system.
+
+The window needs Microsoft Edge WebView2, which is part of Windows 10 and 11.
+If the window stays blank, install the "Evergreen WebView2 Runtime" from
+Microsoft.
+
+Source code and licence: https://github.com/geudersan/dub-siren (AGPL-3.0)
