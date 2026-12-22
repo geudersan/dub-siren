@@ -13,10 +13,10 @@ Get `DubSiren-Windows-VST3.zip` from [Releases](../../releases). [INSTALL.txt](I
 
 ## Build
 
-You need CMake 3.22 or newer and Visual Studio 2022. The WebView2 SDK must be installed from NuGet first (see `.github/workflows/build.yml`).
+You need CMake 3.22 or newer and Visual Studio 2022 or 2026. The WebView2 SDK must be installed from NuGet first (see `.github/workflows/build.yml`).
 
 ```
-cmake -B build -G "Visual Studio 17 2022" -A x64
+cmake -B build -A x64
 cmake --build build --config Release --target DubSiren_VST3 DubSirenFX_VST3
 ```
 
